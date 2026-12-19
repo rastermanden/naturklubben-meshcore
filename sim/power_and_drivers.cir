@@ -1,0 +1,68 @@
+* Naturklubben MeshCore v1 - Analog & Power Verification (ngspice)
+* 1) Solar/USB OR-ing (SS34) + TP4056 Charge Current (R_PROG = 2.2k -> ~545 mA)
+* 2) GPS High-Side Load Switch (AO3400A + AO3401A) ON drop & OFF leakage
+* 3) Buzzer Low-Side Driver (AO3400A + 1N5819WS flyback)
+* 4) High-Z VBAT ADC Divider (1M / 1M + 100nF) sleep current
+
+.model D_SS34 D(IS=25u N=1.08 RS=0.04 BV=40)
+.model D_1N5819 D(IS=10u N=1.05 RS=0.08 BV=40)
+.model NMOS_AO3400 NMOS(VTO=1.05 KP=12.0 RD=0.015 RS=0.015)
+.model PMOS_AO3401 PMOS(VTO=-0.95 KP=8.0 RD=0.025 RS=0.025)
+
+* --- 1. Solar 5.5V & USB 5.0V OR-ing into VIN_CHG ---
+V_USB   vbus      0 DC 5.0
+V_SOLAR solar_in  0 DC 5.5
+D1      vbus      vin_chg D_SS34
+D2      solar_in  vin_chg D_SS34
+* TP4056 constant-current load model (I_chg = 1200V / 2.2k = 545.5 mA)
+I_CHG   vin_chg   0 DC 0.5455
+
+* --- 2. Battery Reverse-Polarity Protection (Q1 AO3401A) @ 170 mA peak TX ---
+V_BAT   bat_raw   0 DC 3.70
+R_RPPG  rpp_g     0 100k
+M_Q1    bat_raw   rpp_g vbat vbat PMOS_AO3401
+I_PEAK  vbat      0 DC 0.170
+
+* --- 3. GPS High-Side Switch (Q3 AO3400A + Q4 AO3401A) @ 25 mA GPS active ---
+V_3V3   v33       0 DC 3.30
+V_GPSEN gps_en    0 DC 3.30
+R9      gps_en    gps_ng 10k
+R10     gps_ng    0 100k
+M_Q3    gps_pg    gps_ng 0 0 NMOS_AO3400
+R11     v33       gps_pg 100k
+M_Q4    vcc_gps   gps_pg v33 v33 PMOS_AO3401
+R_GPSLD vcc_gps   0 132
+
+* --- 4. GPS Switch OFF State (PIN_GPS_EN = 0V) ---
+V_GPOFF gps_en0   0 DC 0.0
+R9b     gps_en0   gps_ng0 10k
+R10b    gps_ng0   0 100k
+M_Q3b   gps_pg0   gps_ng0 0 0 NMOS_AO3400
+R11b    v33       gps_pg0 100k
+M_Q4b   vcc_gps0  gps_pg0 v33 v33 PMOS_AO3401
+R_GPS0  vcc_gps0  0 132
+
+* --- 5. Buzzer Driver (Q2 AO3400A + 1N5819WS flyback, 3.3V piezo ~110 Ohm) ---
+V_BZPWM bz_pwm    0 DC 3.30
+R14     bz_pwm    bz_g 100
+R15     bz_g      0 100k
+M_Q2    bz_neg    bz_g 0 0 NMOS_AO3400
+R_PIEZO v33       bz_neg 110
+D5      bz_neg    v33 D_1N5819
+
+* --- 6. High-Z VBAT Divider (1M / 1M) ---
+R7      vbat      vbat_adc 1Meg
+R8      vbat_adc  0 1Meg
+
+.control
+op
+echo "=== NGSPICE VERIFICATION RESULTS ==="
+print v(vin_chg) i(v_solar) i(v_usb)
+print v(bat_raw) v(vbat) v(bat_raw)-v(vbat)
+print v(v33) v(vcc_gps) v(v33)-v(vcc_gps) v(vcc_gps)/132
+print v(vcc_gps0) v(vcc_gps0)/132
+print v(bz_neg) (v(v33)-v(bz_neg))/110
+print v(vbat_adc) v(vbat)/2e6
+quit
+.endc
+.end
