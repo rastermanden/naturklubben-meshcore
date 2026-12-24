@@ -2,4 +2,8 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 python3 "$ROOT/scripts/verify_orders.py"
+# Pre-order PCB checks (article "14 things to ask your AI agent before you order the PCB"): WARN for judgement items, FAIL exits non-zero.
+# Report only for the ordered v1 board (JLCPCB W2026122006260315); without pcbnew the geometry checks are SKIPped.
+python3 "$ROOT/scripts/preorder_checks.py" "$ROOT/pcb/naturklubben_meshcore.kicad_pcb" --bom "$ROOT/pcb/fab/bom.csv"
+
 echo "ALL VERIFICATION GATES PASSED"
