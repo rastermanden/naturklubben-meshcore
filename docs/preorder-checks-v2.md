@@ -1,0 +1,24 @@
+# Naturklubben MeshCore v2 — Pre-order PCB Checks & Fixes
+
+Board: `pcb-v2/naturklubben_meshcore_v2.kicad_pcb` (new revision; ordered v1 snapshot `W2026122006260315` in `pcb/` and `cad/` is untouched and byte-identical).
+Inspired by Michael W., "14 things to ask your AI agent before you order the PCB": https://x.com/Michaelskywal/status/2136121216729510228
+Run: `python3 scripts/preorder_checks.py pcb-v2/naturklubben_meshcore_v2.kicad_pcb --bom pcb-v2/fab/bom.csv --log docs/design-rules-log-v2.md`.
+Design-rule log: `docs/design-rules-log-v2.md`.
+
+| # | Check | v1 (ordered) | v2 (fixed) |
+|---|---|---|---|
+| 1 | Same-net copper gap < 0.09 mm | PASS (min 0.171 mm) | **PASS**: 0 gaps; smallest **0.191 mm** (`VIN_CHG` B.Cu) |
+| 2 | Body < 2.5 mm from Edge.Cuts | PASS (Q4 courtyard 2.27 mm) | **PASS**: 0 non-excluded bodies or courtyards < 2.5 mm (`J1` excluded as edge connector; `Q4`, `C4`, `C11`, `C12`, `C13`, `R16`, `C10` moved inward; edge MLCCs oriented parallel to edge) |
+| 3 | Mounting hardware keepout | PASS (GND under H1–H4) | **PASS**: **ZERO copper** (neither non-GND nor GND) under M2.5 pan head, ISO 7089 washer (Ø6.5 mm), or hex standoff on all 4 holes `H1–H4` (`r = 3.45 mm` formal `RULE_AREA` keepout on `F.Cu` + `B.Cu`) |
+| 4 | Leftover copper | WARN (48 dup, 16 overlap, 2 1-layer vias) | **PASS**: **0** dangling ends, **0** duplicate segments, **0** overlapping segments, **0** single-layer vias |
+| 5 | Design-rule change log | WARN (0.15/0.18 mm; tracks 0.14–0.18 mm) | **PASS**: all rules and all tracks **≥ 0.20 mm** (`0.20 mm` clearance, `0.20 mm` signal, `0.30 mm` power, `0.60/0.30 mm` vias) |
+| 6 | Thermal / tombstone | WARN (22/25 passives, open via-in-pad) | **WARN (improved)**: **0 via-in-pad** on all 25 0402/0603 passives (all GND vias offset via short 0.22 mm stubs; only `U3` thermal EP has center thermal via); 5/25 have F.Cu trace-length area ratios > 3× (normal 2-layer routing, 0.20 mm necked traces) |
+| 7 | Polarity / orientation | WARN (6 missing silk marks) | **PASS**: **20/20** polarized parts have non-overlapping pin-1/cathode silk marks (`J1`, `J2`, `J3`, `J4`, `J5`, `J6`, `BZ1`, `U1`, `U2`, `U3–U5`, `D1–D5`, `Q1–Q4`); **0** CPL mismatches |
+
+## Additional standing rules & gates satisfied in v2
+- **1-sided Top SMT:** 100% of 45 SMT parts on Top (`F.Cu`) → JLCPCB Economic PCBA.
+- **Formal RF keepout:** `BLE_ANTENNA_KEEPOUT` `RULE_AREA` zone on both `F.Cu` and `B.Cu`.
+- **Board identity silkscreen:** `NATURKLUBBEN` + leaf logo (zero BTG text), `EU868 MESHCORE v2` on Top & Bottom, and Martin's **Jensen raster-J logo** (`Jensen_Logo_6mm`, board-only, excluded from BOM/CPL) on Top silkscreen.
+- **KiCad 9 ERC & DRC:** **0 ERC errors/warnings**, **0 DRC violations**, **0 unconnected pads**.
+- **Interface-contract gate (§3.7):** `hardware/interfaces.yaml` + `scripts/verify_interfaces.py` (9 connectors/modules, 63 pinned signals verified against schematic netlist).
+- **PCB ↔ enclosure fit gate (§3.6):** `mechanical/fit/verify_fit.py` (100% drop-in compatible with both Companion and Solar Repeater v1 enclosures: `76.0 × 52.0 mm`, `H1–H4` at `±34.0 / ±22.0 mm`, `J1` USB-C & `SW1` plunger aligned `0.00 mm`).

@@ -1,0 +1,128 @@
+# Naturklubben MeshCore v2 — Hardware Interface Contract (§3.7)
+# Verified against KiCad 9 schematic netlist by scripts/verify_interfaces.py
+board: pcb-v2/naturklubben_meshcore_v2.kicad_sch
+revision: "2.0"
+
+connectors:
+  J1:
+    mates_with: "USB-C cable (charging 5V + USB 2.0 data)"
+    family: "USB-C Receptacle (HRO TYPE-C-31-M-12)"
+    footprint_contains: "TYPE-C-31-M-12"
+    pins:
+      A1: GND
+      B1: GND
+      A12: GND
+      B12: GND
+      S1: GND
+      A4: VBUS
+      B4: VBUS
+      A9: VBUS
+      B9: VBUS
+      A5: CC1
+      B5: CC2
+      A6: USB_DP_RAW
+      B6: USB_DP_RAW
+      A7: USB_DM_RAW
+      B7: USB_DM_RAW
+
+  J2:
+    mates_with: "5-6V Solar Panel (2.5W 110x69mm, Solar Repeater)"
+    family: "JST-PH 2.0 mm 2-pin vertical"
+    footprint_contains: "JST_PH_B2B"
+    pin_count: 2
+    pins:
+      "1": SOLAR_IN
+      "2": GND
+
+  J3:
+    mates_with: "Protected 1S LiPo / 2x18650 pack (certified UN38.3 + IEC 62133-2, PCM)"
+    family: "JST-PH 2.0 mm 2-pin vertical (verify + / - polarity vs pack)"
+    footprint_contains: "JST_PH_B2B"
+    pin_count: 2
+    pins:
+      "1": BAT_RAW
+      "2": GND
+
+  J4:
+    mates_with: "ATGM336H GPS module (Companion)"
+    family: "2.54 mm 1x5 pin header"
+    footprint_contains: "PinHeader_1x05"
+    pin_count: 5
+    pins:
+      "1": VCC_GPS
+      "2": GND
+      "3": GPS_TX
+      "4": GPS_RX
+
+  J5:
+    mates_with: "0.96 inch SSD1306 I2C OLED (Companion)"
+    family: "2.54 mm 1x4 pin header (GND, VCC, SCL, SDA)"
+    footprint_contains: "PinHeader_1x04"
+    pin_count: 4
+    pins:
+      "1": GND
+      "2": "+3V3"
+      "3": I2C_SCL
+      "4": I2C_SDA
+
+  J6:
+    mates_with: "USB D+/D- test & ProMicro bridge header"
+    family: "2.54 mm 1x2 pin header"
+    footprint_contains: "PinHeader_1x02"
+    pin_count: 2
+    pins:
+      "1": USB_DP
+      "2": USB_DM
+
+  BZ1:
+    mates_with: "3.3V Piezo Buzzer (Companion)"
+    family: "2.54 mm 1x2 pin header"
+    footprint_contains: "PinHeader_1x02"
+    pin_count: 2
+    pins:
+      "1": "+3V3"
+      "2": BZ_NEG
+
+  U1:
+    mates_with: "ProMicro nRF52840 module (official MeshCore promicro target)"
+    family: "2x12 2.54 mm DIP socket (15.24 mm row spacing)"
+    footprint_contains: "ProMicro_nRF52840"
+    pins:
+      "3": GND
+      "4": GND
+      "5": LORA_RXEN
+      "6": GPS_TX
+      "7": GPS_RX
+      "8": GPS_EN
+      "9": USER_BTN
+      "10": I2C_SCL
+      "11": I2C_SDA
+      "12": BUZZER_PWM
+      "13": LORA_RST
+      "14": LORA_DIO1
+      "15": LORA_SCK
+      "16": LORA_NSS
+      "17": LORA_MOSI
+      "18": LORA_MISO
+      "19": LORA_BUSY
+      "20": VBAT_ADC
+      "21": "+3V3"
+      "22": MCU_RST
+      "23": GND
+
+  U2:
+    mates_with: "Ebyte E22-900M22S (SX1262 EU868 pre-certified LoRa module)"
+    family: "22-pin 1.27 mm castellated SMD"
+    footprint_contains: "E22-900M22S"
+    pins:
+      "6": LORA_RXEN
+      "7": LORA_DIO2_TXEN
+      "8": LORA_DIO2_TXEN
+      "9": "+3V3"
+      "13": LORA_DIO1
+      "14": LORA_BUSY
+      "15": LORA_RST
+      "16": LORA_MISO
+      "17": LORA_MOSI
+      "18": LORA_SCK
+      "19": LORA_NSS
