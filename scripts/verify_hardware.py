@@ -53,11 +53,36 @@ def main():
         errs.append("Missing Jensen raster-J logo footprint")
     if "EU868 MESHCORE v2" not in pcb_txt:
         errs.append("Missing 'EU868 MESHCORE v2' version silkscreen")
+    for fid in ("FID1", "FID2", "FID3"):
+        if f'"{fid}"' not in pcb_txt:
+            errs.append(f"Missing global fiducial {fid}")
+    if "Fiducial_1mm_Mask2mm" not in pcb_txt:
+        errs.append("Fiducials must be Fiducial_1mm_Mask2mm (1 mm copper, 2 mm mask)")
     if "NATURKLUBBEN" not in pcb_txt:
         errs.append("Missing 'NATURKLUBBEN' branding silkscreen")
     # Ensure forbidden spelled-out organization name never appears
     if re.search(r"byens\s+tr[æa]nings|btg", pcb_txt, re.I):
         errs.append("Forbidden branding text found in PCB")
+
+    try:
+        import pcbnew
+        b = pcbnew.LoadBoard(str(PCB))
+        u3 = b.FindFootprintByReference("U3")
+        ep = [p for p in u3.Pads() if p.GetNumber() == "9"][0]
+        bb = ep.GetBoundingBox()
+        n = 0
+        for tr in b.GetTracks():
+            if tr.GetClass() == "PCB_VIA" and tr.GetNetname() == "GND":
+                q = tr.GetPosition()
+                if bb.GetLeft() <= q.x <= bb.GetRight() and bb.GetTop() <= q.y <= bb.GetBottom():
+                    n += 1
+        if n < 4:
+            errs.append(f"U3 TP4056 exposed pad has only {n} thermal vias (need >= 4)")
+        for fp in b.GetFootprints():
+            if fp.GetLayer() != pcbnew.F_Cu and not fp.GetReference().startswith("H"):
+                errs.append(f"{fp.GetReference()} is not on top")
+    except ImportError:
+        print("WARN pcbnew not installed: U3 thermal-via count and top-side check skipped")
 
     if errs:
         for e in errs:

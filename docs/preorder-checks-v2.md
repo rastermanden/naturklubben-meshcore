@@ -22,3 +22,8 @@ Design-rule log: `docs/design-rules-log-v2.md`.
 - **KiCad 9 ERC & DRC:** **0 ERC errors/warnings**, **0 DRC violations**, **0 unconnected pads**.
 - **Interface-contract gate (§3.7):** `hardware/interfaces.yaml` + `scripts/verify_interfaces.py` (9 connectors/modules, 63 pinned signals verified against schematic netlist).
 - **PCB ↔ enclosure fit gate (§3.6):** `mechanical/fit/verify_fit.py` (100% drop-in compatible with both Companion and Solar Repeater v1 enclosures: `76.0 × 52.0 mm`, `H1–H4` at `±34.0 / ±22.0 mm`, `J1` USB-C & `SW1` plunger aligned `0.00 mm`).
+
+## BoardRepo second-opinion findings fixed in v2 (25 Dec 2026)
+- **3 global fiducials on top** (`FID1` 105.25/110.75, `FID2` 171.50/139.25, `FID3` 160.50/105.60 mm board coords): `Fiducial_1mm_Mask2mm` (1 mm copper, 2 mm mask opening), asymmetric, centres 4.5–5.6 mm from the board edge, outside the BLE antenna keepout and the H1–H4 hardware keepouts, nearest body ≥ 1.8 mm. Board-only, excluded from BOM/CPL. Script: `pcb-v2/add_fiducials_thermal_vias.py`.
+- **U3 TP4056 exposed pad:** the single centre thermal via is replaced by a **3 × 2 array** of 0.6/0.3 mm GND vias inside the 3.0 × 2.29 mm EP, connecting to the B.Cu GND pour. The TP4056 datasheet only says to solder the EP to ground copper and gives no via count; a 3 × 3 array of 0.6 mm vias cannot fit the 2.29 mm short side, so 6 vias is the practical maximum.
+- All parts remain on top (F.Cu). Jensen raster-J logo and `EU868 MESHCORE v2` are on the top silkscreen.
