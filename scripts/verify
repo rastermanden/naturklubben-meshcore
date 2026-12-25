@@ -1,5 +1,23 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+
+# 1. Ordered v1 snapshot compatibility gate (W2026122006260315 must stay untouched & byte-identical)
 python3 "$ROOT/scripts/verify_orders.py"
+
+# 2. Deterministic hardware checks on v2 (BOM<->CPL, banned parts, RF & H1-H4 keepouts, branding)
+python3 "$ROOT/scripts/verify_hardware.py"
+
+# 2b. Pure-python layout rules (also run in KiCad-less CI): top side, top silk version/logo, fiducials, U3 thermal vias, U1 antenna end vs BLE keepout, ordered v1 unchanged
+python3 "$ROOT/scripts/verify_layout_rules.py"
+
+# 3. Interface-contract gate (§3.7) on v2
+python3 "$ROOT/scripts/verify_interfaces.py"
+
+# 4. PCB <-> enclosure fit gate (§3.6) on v2
+python3 "$ROOT/mechanical/fit/verify_fit.py"
+
+# 5. Pre-order PCB checks on v2 (FAIL exits non-zero; without pcbnew geometry checks are SKIPped)
+python3 "$ROOT/scripts/preorder_checks.py" "$ROOT/pcb-v2/naturklubben_meshcore_v2.kicad_pcb" --bom "$ROOT/pcb-v2/fab/bom.csv" --log "$ROOT/docs/design-rules-log-v2.md"
+
 echo "ALL VERIFICATION GATES PASSED"
