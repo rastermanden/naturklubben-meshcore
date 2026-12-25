@@ -208,13 +208,32 @@ def main():
             if len(pts) == 2 and seg_hits_rect(pts[0], pts[1], keep):
                 errs.append("Track crosses BLE_ANTENNA_KEEPOUT")
                 break
-    for s in blocks(t, "arc"):
-        pts = [(float(a), float(b)) for a, b in re.findall(r"\((?:start|end|mid)\s+([-\d.]+)\s+([-\d.]+)\)", s)]
-        if any(keep[0] < x < keep[2] and keep[1] < y < keep[3] for x, y in pts):
-            errs.append("Arc inside BLE_ANTENNA_KEEPOUT")
-            break
-        if any(keep[0] < x < keep[2] and keep[1] < y < keep[3] for x, y, _ in vias):
-            errs.append("Via inside BLE_ANTENNA_KEEPOUT")
+        for s in blocks(t, "arc"):
+            pts = [(float(a), float(b)) for a, b in re.findall(r"\((?:start|end|mid)\s+([-\d.]+)\s+([-\d.]+)\)", s)]
+            if any(keep[0] < x < keep[2] and keep[1] < y < keep[3] for x, y in pts):
+                errs.append("Arc inside BLE_ANTENNA_KEEPOUT")
+                break
+        # vias: centre inside, or via copper (radius) reaching into the keepout
+        for v in blocks(t, "via"):
+            a = at(v)
+            sz = re.search(r"\(size\s+([-\d.]+)\)", v)
+            r = float(sz.group(1)) / 2 if sz else 0.3
+            if a and seg_hits_rect(a, a, (keep[0] - r, keep[1] - r, keep[2] + r, keep[3] + r)):
+                errs.append("Via inside BLE_ANTENNA_KEEPOUT")
+                break
+        # footprint pads (e.g. SMD/PTH copper) inside the keepout
+        for ref, fp in refs.items():
+            fx, fy, frot = at(fp)
+            ang = math.radians(frot)
+            for pd in blocks(fp, "pad"):
+                pa = at(pd)
+                if not pa:
+                    continue
+                px = fx + pa[0] * math.cos(ang) + pa[1] * math.sin(ang)
+                py = fy - pa[0] * math.sin(ang) + pa[1] * math.cos(ang)
+                if keep[0] < px < keep[2] and keep[1] < py < keep[3]:
+                    errs.append(f"Pad of {ref} inside BLE_ANTENNA_KEEPOUT")
+                    break
 
     # ordered v1 unchanged vs origin/main
     try:
