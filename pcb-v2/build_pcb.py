@@ -255,7 +255,14 @@ for idx, (mx, my) in enumerate(HOLE_POS, 1):
 add_keepout_rect(19.5, 41.0, 38.5, 52.0, name="BLE_ANTENNA_KEEPOUT")
 
 # === 2. PROMICRO nRF52840 SOCKET (U1 at 29.0, 24.5) ===
-u1 = make_custom_fp("U1", "ProMicro_nRF52840", 29.0, 24.5, rot=0.0, smd=False)
+# v2: U1 rotated 180 deg so the ProMicro nRF52840 BLE chip antenna (opposite the USB-C end,
+# i.e. the pin 12/13 end) faces the BLE_ANTENNA_KEEPOUT at the top board edge.
+U1_ROT_180 = True
+
+def u1_local(lx, ly):
+    return (-lx, -ly) if U1_ROT_180 else (lx, ly)
+
+u1 = make_custom_fp("U1", "ProMicro_nRF52840", 29.0, 24.5, rot=180.0 if U1_ROT_180 else 0.0, smd=False)
 u1.Reference().SetVisible(False)
 u1_left = [
     ("1", None), ("2", None), ("3", "GND"), ("4", "GND"),
@@ -268,11 +275,11 @@ u1_right = [
     ("16", "LORA_NSS"), ("15", "LORA_SCK"), ("14", "LORA_DIO1"), ("13", "LORA_RST"),
 ]
 for i, (pn, net) in enumerate(u1_left):
-    add_tht_pad(u1, pn, -7.62, -13.97 + i * 2.54, 1.0, 1.70, net)
+    add_tht_pad(u1, pn, *u1_local(-7.62, -13.97 + i * 2.54), 1.0, 1.70, net)
 for i, (pn, net) in enumerate(u1_right):
-    add_tht_pad(u1, pn, +7.62, -13.97 + i * 2.54, 1.0, 1.70, net)
+    add_tht_pad(u1, pn, *u1_local(+7.62, -13.97 + i * 2.54), 1.0, 1.70, net)
 add_fp_silk_rect(u1, -9.0, -16.5, 9.0, 16.5)
-add_pin1_dot(u1, 19.0, 41.2, radius=0.30)  # Pin-1 dot outside top-left corner, clear of D2
+add_pin1_dot(u1, 39.0, 7.8, radius=0.30)  # Pin-1 dot outside bottom-right corner (U1 rotated 180 deg)
 
 # === 3. EBYTE E22-900M22S (U2 at 59.5, 34.5, 14x20 mm, datasheet exact 22-pin stamp holes) ===
 u2 = make_custom_fp("U2", "E22-900M22S", 59.5, 34.5, rot=0.0, smd=True)

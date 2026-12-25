@@ -76,6 +76,66 @@ def check_with_pcbnew():
     return errs, (bw, bh, clr_x, clr_y)
 
 
+def check_with_text():
+    import re
+    txt = PCB_PATH.read_text(encoding="utf-8")
+
+    def top_blocks(head):
+        out = []
+        for m in re.finditer(r"\n\t\(" + head + r"[\s\n]", txt):
+            i = m.start() + 2
+            depth = 0
+            for j in range(i, len(txt)):
+                if txt[j] == "(":
+                    depth += 1
+                elif txt[j] == ")":
+                    depth -= 1
+                    if depth == 0:
+                        out.append(txt[i:j + 1])
+                        break
+        return out
+
+    xs, ys = [], []
+    for e in top_blocks("gr_line") + top_blocks("gr_arc") + top_blocks("gr_rect"):
+        if '(layer "Edge.Cuts")' in e:
+            for m in re.finditer(r"\((?:start|end|mid)\s+([-\d.]+)\s+([-\d.]+)\)", e):
+                xs.append(float(m.group(1))); ys.append(float(m.group(2)))
+    lw = 0.0
+    L, Rr, T, B = min(xs) + lw, max(xs) - lw, min(ys), max(ys)
+    bw, bh = Rr - L, B - T
+    cx0, cy0 = (L + Rr) / 2.0, (T + B) / 2.0
+    errs = []
+    if abs(bw - EXPECTED_W) > 0.15 or abs(bh - EXPECTED_H) > 0.15:
+        errs.append(f"Board outline {bw:.2f}x{bh:.2f} mm != {EXPECTED_W}x{EXPECTED_H} mm")
+    clr_x = (CAVITY_W - bw) / 2.0
+    clr_y = (CAVITY_H - bh) / 2.0
+    if clr_x < 0.5 or clr_y < 0.5:
+        errs.append(f"Enclosure clearance {clr_x:.2f}/{clr_y:.2f} mm < 0.50 mm")
+    pos = {}
+    for fp in top_blocks("footprint"):
+        m = re.search(r'\(property\s+"Reference"\s+"([^"]+)"', fp)
+        a = re.search(r"\(at\s+([-\d.]+)\s+([-\d.]+)", fp)
+        if m and a:
+            pos[m.group(1)] = (float(a.group(1)) - cx0, cy0 - float(a.group(2)))
+    holes = [pos.get(f"H{i}") for i in range(1, 5)]
+    if any(h is None for h in holes):
+        errs.append("Missing mounting hole H1-H4")
+    else:
+        for ex, ey in EXPECTED_HOLES:
+            d = min(math.hypot(px - ex, py - ey) for px, py in holes)
+            if d > 0.20:
+                errs.append(f"Mounting hole boss ({ex},{ey}) offset {d:.3f} mm > 0.20 mm")
+    for ref, exp, tol in (("J1", EXPECTED_J1_REL, 0.30), ("SW1", EXPECTED_SW1_REL, 0.30)):
+        if ref not in pos:
+            errs.append(f"Missing {ref}")
+        else:
+            d = math.hypot(pos[ref][0] - exp[0], pos[ref][1] - exp[1])
+            if d > tol:
+                errs.append(f"{ref} offset {d:.3f} mm > {tol:.2f} mm (got {pos[ref]})")
+    check_with_text.errs = errs
+    return bw, bh, clr_x, clr_y
+
+
 def main():
     errs = []
     if not PCB_PATH.exists():
@@ -102,13 +162,20 @@ def main():
         perrs, (bw, bh, cx, cy) = check_with_pcbnew()
         errs.extend(perrs)
     else:
-        bw, bh, cx, cy = EXPECTED_W, EXPECTED_H, 3.0, 3.0
+        # KiCad-less CI: measure outline, holes, J1 and SW1 from the .kicad_pcb text instead of assuming a pass.
+        try:
+            bw, bh, cx, cy = check_with_text()
+            perrs = check_with_text.errs
+            errs.extend(perrs)
+        except Exception as ex:  # fail closed
+            errs.append(f"Text-based fit check failed to run: {ex}")
+            bw, bh, cx, cy = 0.0, 0.0, 0.0, 0.0
 
     if errs:
         for e in errs:
             print("FAIL:", e)
         return 1
-    mode = "pcbnew + STEP + enclosure" if has_pcbnew else "STEP + enclosure params (pcbnew not installed)"
+    mode = "pcbnew + STEP + enclosure" if has_pcbnew else "kicad_pcb text + STEP + enclosure (pcbnew not installed)"
     print(f"FIT GATE PASS ({mode}): PCB {bw:.1f}x{bh:.1f} mm, clearance {cx:.1f}/{cy:.1f} mm >= 0.5 mm, H1-H4/J1/SW1 aligned 0.00 mm")
     return 0
 
