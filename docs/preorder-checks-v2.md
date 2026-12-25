@@ -33,3 +33,10 @@ Design-rule log: `docs/design-rules-log-v2.md`.
 - Post-rotation routing: VBAT_ADC to U1.20 routed manually on F.Cu; LORA_RXEN via moved to 1.38 mm from U1.5 (hole-to-hole and same-net gap OK).
 - Gates: new pure-python `scripts/verify_layout_rules.py` runs in KiCad-less CI; the fit gate now measures the board from the `.kicad_pcb` text when pcbnew is missing instead of assuming a pass.
 - Not changed (inherited from ordered v1, needs a design decision): XC6206 200 mA LDO margin at LoRa TX peaks, TP4056 TEMP tied to GND (no NTC), no power-path, USB-C receptacle listed as HRO TYPE-C-31-M-12 (approved swap: GCT USB4105-GF-A), U3 thermal vias are open (tent bottom or fill if JLCPCB advises).
+
+## Re-review after U1 rotation (25 Dec 2026)
+
+- `U1` is rotated 180° in the committed board (`rot=180.0`; pin 1 at (136.62, 141.47), pins 12/13 at y 113.53). Two reviewers read `rot=0.0` from a stale footprint excerpt in the review bundle; the board file was checked directly.
+- `scripts/verify_layout_rules.py`: the BLE keepout check now tests segment/rectangle intersection (a track crossing the keepout with both ends outside is caught) and arcs; the ordered-v1 diff check fails in CI when `origin/main` is missing instead of warning; the logo check requires logo graphics on F.SilkS.
+- Schematic parity (`kicad-cli pcb drc --schematic-parity`): 0 DRC violations, 0 unconnected. The 241 parity warnings are generator naming only (footprint library prefix missing, net names without the `/` sheet prefix), not real mismatches.
+- Not changed, carried forward: copper (SPI tracks, GND pour) under U1's antenna body between y 111 and about 115, just past the keepout (y 100..111). U1 is a socketed module above the carrier; extending the keepout needs a reroute in a later spin. U1's own USB-C now faces the bottom edge; the enclosure cutout is for carrier J1, so 2D fit is unchanged, but assembly must insert U1 with USB toward the bottom edge. U2 pin 21 is intentionally unconnected because the E22-900M22S uses its onboard IPEX connector.

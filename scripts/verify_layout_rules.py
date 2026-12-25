@@ -11,12 +11,34 @@ Checks on pcb-v2/naturklubben_meshcore_v2.kicad_pcb by parsing the S-expressions
     the BLE_ANTENNA_KEEPOUT, and the keepout area has no tracks/vias on F.Cu or B.Cu
   - ordered v1 files (pcb/, cad/) are unchanged vs origin/main when git history is available
 """
-import csv, math, pathlib, re, subprocess, sys
+import csv, math, os, pathlib, re, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PCB = ROOT / "pcb-v2" / "naturklubben_meshcore_v2.kicad_pcb"
 BOM = ROOT / "pcb-v2" / "fab" / "bom.csv"
 CPL = ROOT / "pcb-v2" / "fab" / "cpl.csv"
+
+
+def seg_hits_rect(p, q, rect):
+    """Liang-Barsky: True if segment p-q intersects the axis-aligned rect (x0, y0, x1, y1)."""
+    x0, y0, x1, y1 = rect
+    dx, dy = q[0] - p[0], q[1] - p[1]
+    t0, t1 = 0.0, 1.0
+    for pp, qq in ((-dx, p[0] - x0), (dx, x1 - p[0]), (-dy, p[1] - y0), (dy, y1 - p[1])):
+        if pp == 0:
+            if qq < 0:
+                return False
+        else:
+            r = qq / pp
+            if pp < 0:
+                if r > t1:
+                    return False
+                t0 = max(t0, r)
+            else:
+                if r < t0:
+                    return False
+                t1 = min(t1, r)
+    return True
 
 
 def blocks(text, head):
@@ -69,7 +91,7 @@ def main():
     logo = refs.get("LOGO1")
     if not logo or "Jensen_Logo" not in logo:
         errs.append("Jensen raster-J logo footprint LOGO1 missing")
-    elif "F.SilkS" not in logo or layer(logo) != "F.Cu":
+    elif layer(logo) != "F.Cu" or not re.search(r'\(fp_(?:poly|line|circle|rect|arc)[\s\S]*?\(layer\s+"F\.SilkS"\)', logo):
         errs.append("Jensen logo is not on the top silkscreen")
 
     # board outline
@@ -183,9 +205,14 @@ def main():
     if keep:
         for s in blocks(t, "segment"):
             pts = [(float(a), float(b)) for a, b in re.findall(r"\((?:start|end)\s+([-\d.]+)\s+([-\d.]+)\)", s)]
-            if any(keep[0] < x < keep[2] and keep[1] < y < keep[3] for x, y in pts):
-                errs.append("Track inside BLE_ANTENNA_KEEPOUT")
+            if len(pts) == 2 and seg_hits_rect(pts[0], pts[1], keep):
+                errs.append("Track crosses BLE_ANTENNA_KEEPOUT")
                 break
+    for s in blocks(t, "arc"):
+        pts = [(float(a), float(b)) for a, b in re.findall(r"\((?:start|end|mid)\s+([-\d.]+)\s+([-\d.]+)\)", s)]
+        if any(keep[0] < x < keep[2] and keep[1] < y < keep[3] for x, y in pts):
+            errs.append("Arc inside BLE_ANTENNA_KEEPOUT")
+            break
         if any(keep[0] < x < keep[2] and keep[1] < y < keep[3] for x, y, _ in vias):
             errs.append("Via inside BLE_ANTENNA_KEEPOUT")
 
@@ -197,7 +224,10 @@ def main():
             if d.returncode != 0:
                 errs.append("Ordered v1 files under pcb/ or cad/ differ from origin/main")
         else:
-            print("WARN origin/main not available: ordered v1 diff check skipped")
+            if os.environ.get("CI"):
+                errs.append("origin/main not available in CI: ordered v1 diff check could not run")
+            else:
+                print("WARN origin/main not available: ordered v1 diff check skipped")
     except OSError:
         print("WARN git not available: ordered v1 diff check skipped")
 
