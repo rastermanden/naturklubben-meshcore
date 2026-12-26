@@ -302,7 +302,7 @@ add_fp_silk_rect(u2, -5.6, -10.0, 5.6, 10.0)
 add_pin1_dot(u2, 66.5, 23.8, radius=0.32)  # Pin-1 dot outside bottom-right pad (pad 1 at uy=25.5)
 
 # === 4. USB-C (J1) ON LEFT EDGE (y=26.0) + ESD + CC1/CC2 ===
-j1_fp = load_fp("Connector_USB", "USB_C_Receptacle_HRO_TYPE-C-31-M-12", "J1", "TYPE-C-31-M-12", 3.8, 26.0, rot=270, pad_nets={
+j1_fp = load_fp("Connector_USB", "USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal", "J1", "USB4105-GF-A", 3.8, 26.0, rot=270, pad_nets={
     "A1": "GND", "B1": "GND", "A12": "GND", "B12": "GND", "S1": "GND",
     "A4": "VBUS", "B4": "VBUS", "A9": "VBUS", "B9": "VBUS",
     "A5": "CC1", "B5": "CC2",

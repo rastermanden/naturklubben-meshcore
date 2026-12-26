@@ -282,8 +282,8 @@ place_pwr_flag("VIN_CHG", 76.2, 35.56)
 
 # === 1. USB-C + ESD + CC1/CC2 ===
 note("1. USB-C & ESD PROTECTION", 25.4, 48.26)
-wp = place_sym("Connector:USB_C_Receptacle_USB2.0_16P", "J1", "TYPE-C-31-M-12", 45.72, 71.12,
-               "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12", "C165948")
+wp = place_sym("Connector:USB_C_Receptacle_USB2.0_16P", "J1", "USB4105-GF-A", 45.72, 71.12,
+               "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal", "C3020560")
 tie_pins(wp, {
     "A1": "GND", "B1": "GND", "A12": "GND", "B12": "GND", "S1": "GND",
     "A4": "VBUS", "B4": "VBUS", "A9": "VBUS", "B9": "VBUS",

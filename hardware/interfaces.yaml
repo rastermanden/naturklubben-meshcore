@@ -6,8 +6,8 @@ revision: "2.0"
 connectors:
   J1:
     mates_with: "USB-C cable (charging 5V + USB 2.0 data)"
-    family: "USB-C Receptacle (HRO TYPE-C-31-M-12)"
-    footprint_contains: "TYPE-C-31-M-12"
+    family: "USB-C Receptacle (GCT USB4105-GF-A, LCSC C3020560)"
+    footprint_contains: "USB4105"
     pins:
       A1: GND
       B1: GND

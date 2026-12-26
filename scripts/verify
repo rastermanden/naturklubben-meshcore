@@ -20,4 +20,9 @@ python3 "$ROOT/mechanical/fit/verify_fit.py"
 # 5. Pre-order PCB checks on v2 (FAIL exits non-zero; without pcbnew geometry checks are SKIPped)
 python3 "$ROOT/scripts/preorder_checks.py" "$ROOT/pcb-v2/naturklubben_meshcore_v2.kicad_pcb" --bom "$ROOT/pcb-v2/fab/bom.csv" --log "$ROOT/docs/design-rules-log-v2.md"
 
+echo "==> Banned-parts gate (normalized MPN + LCSC column; ordered snapshots/archives reported only)"
+python3 "$ROOT/scripts/check_banned_parts.py"
+echo "==> Banned-parts negative test"
+python3 "$ROOT/scripts/test_banned_parts.py"
+
 echo "ALL VERIFICATION GATES PASSED"

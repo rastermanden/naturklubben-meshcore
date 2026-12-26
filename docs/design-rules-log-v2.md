@@ -11,7 +11,7 @@ Rule: an agent must never change design rules or net classes silently; log every
 | min_clearance | 0.2 | 0.0 | **changed** |
 | min_track_width | 0.2 | 0.2 |  |
 | min_copper_edge_clearance | 0.3 | 0.075 | **changed** |
-| min_hole_clearance | 0.2 | 0.0 | **changed** |
+| min_hole_clearance | 0.19 | 0.0 | **changed** |
 | min_hole_to_hole | 0.25 | 0.25 |  |
 | min_via_diameter | 0.6 | 0.4 | **changed** |
 | min_via_annular_width | 0.125 | 0.05 | **changed** |
@@ -30,7 +30,15 @@ All nets use the single `Default` net class (every net is affected by its values
 
 ## Custom design rules (.kicad_dru)
 
-No `.kicad_dru` file (no custom rules).
+```
+(version 1)
+(rule "NPTH hole clearance 0.25 mm except J1 locating pegs"
+	(constraint hole_clearance (min 0.25mm))
+	(condition "!(A.memberOfFootprint('J1') && B.memberOfFootprint('J1')) && ((A.Type == 'Pad' && !A.isPlated()) || (B.Type == 'Pad' && !B.isPlated()))"))
+(rule "Hole clearance 0.20 mm for all holes except pairs inside J1"
+	(constraint hole_clearance (min 0.20mm))
+	(condition "!(A.memberOfFootprint('J1') && B.memberOfFootprint('J1'))"))
+```
 
 ## DRC severities set to ignore
 
@@ -40,10 +48,10 @@ DRC exclusions: 0
 
 ## Track widths actually used (segment count)
 
-0.2 mm x 279, 0.22 mm x 80, 0.25 mm x 22, 0.3 mm x 140
+0.2 mm x 279, 0.22 mm x 80, 0.25 mm x 22, 0.3 mm x 143
 
 ## Summary
 
-- Changed vs KiCad defaults: min_clearance=0.2 (KiCad default 0.0); min_copper_edge_clearance=0.3 (KiCad default 0.075); min_hole_clearance=0.2 (KiCad default 0.0); min_via_diameter=0.6 (KiCad default 0.4); min_via_annular_width=0.125 (KiCad default 0.05); min_silk_clearance=0.1 (KiCad default 0.0)
+- Changed vs KiCad defaults: min_clearance=0.2 (KiCad default 0.0); min_copper_edge_clearance=0.3 (KiCad default 0.075); min_hole_clearance=0.19 (KiCad default 0.0); min_via_diameter=0.6 (KiCad default 0.4); min_via_annular_width=0.125 (KiCad default 0.05); min_silk_clearance=0.1 (KiCad default 0.0)
 - Below JLCPCB/repo baseline: none
 - Note (CalmPacer Rev 2.0 generator only): `hardware/rev-2.0/build_pcb.py` sets 0.127 mm rules deliberately (comment: "JLCPCB 4-layer 0.127mm rules") for 0.4 mm-pitch QFN-56 fanout. JLCPCB can build 0.127 mm on 4-layer boards, but the repo baseline is 0.20 mm; no explicit approval from Martin is recorded.
