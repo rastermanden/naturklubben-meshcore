@@ -635,6 +635,26 @@ failed_nets = router.route_all_nets(
 print("Failed GND vias:", failed_gnd)
 print("Failed signal/power routes:", failed_nets)
 
+# GCT USB4105-GF-A J1: pour-only keepouts around the two NPTH locating pegs so the B.Cu GND
+# pour stays >= 0.25 mm from the peg holes (48-gon radius corrected for inscribed edges).
+_peg_r = (0.325 + 0.25) / math.cos(math.pi / 48) + 0.01
+for _i, _pd in enumerate([pd for pd in j1_fp.Pads() if pd.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH], 1):
+    _z = pcbnew.ZONE(board)
+    _z.SetIsRuleArea(True)
+    _z.SetZoneName(f"J1_PEG_POUR_KEEPOUT_{_i}")
+    _ls = pcbnew.LSET(); _ls.AddLayer(pcbnew.F_Cu); _ls.AddLayer(pcbnew.B_Cu)
+    _z.SetLayerSet(_ls)
+    _z.SetDoNotAllowTracks(False)
+    _z.SetDoNotAllowVias(False)
+    _z.SetDoNotAllowPads(False)
+    _z.SetDoNotAllowCopperPour(True)
+    _z.SetDoNotAllowFootprints(False)
+    _ol = _z.Outline(); _ol.NewOutline()
+    for _k in range(48):
+        _a = 2.0 * math.pi * _k / 48
+        _ol.Append(int(_pd.GetPosition().x + mm(_peg_r) * math.cos(_a)), int(_pd.GetPosition().y + mm(_peg_r) * math.sin(_a)))
+    board.Add(_z)
+
 # === 11. SOLID GND POUR ON B.Cu (respects BLE & H1-H4 RULE_AREA keepouts automatically!) ===
 z = pcbnew.ZONE(board)
 z.SetNet(nets["GND"])
@@ -739,7 +759,7 @@ pro.setdefault("board", {}).setdefault("design_settings", {})["rules"] = {
     "min_clearance": 0.2,
     "min_track_width": 0.2,
     "min_copper_edge_clearance": 0.3,
-    "min_hole_clearance": 0.2,
+    "min_hole_clearance": 0.19,  # GCT USB4105 peg-to-GND-pad gap is 0.194 mm inside J1; dru keeps 0.20/0.25 elsewhere
     "min_hole_to_hole": 0.25,
     "min_via_diameter": 0.6,
     "min_via_annular_width": 0.125,
