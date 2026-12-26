@@ -11,7 +11,7 @@ Rule: an agent must never change design rules or net classes silently; log every
 | min_clearance | 0.2 | 0.0 | **changed** |
 | min_track_width | 0.2 | 0.2 |  |
 | min_copper_edge_clearance | 0.3 | 0.075 | **changed** |
-| min_hole_clearance | 0.2 | 0.0 | **changed** |
+| min_hole_clearance | 0.19 | 0.0 | **changed** |
 | min_hole_to_hole | 0.25 | 0.25 |  |
 | min_via_diameter | 0.6 | 0.4 | **changed** |
 | min_via_annular_width | 0.125 | 0.05 | **changed** |
@@ -30,7 +30,15 @@ All nets use the single `Default` net class (every net is affected by its values
 
 ## Custom design rules (.kicad_dru)
 
-No `.kicad_dru` file (no custom rules).
+```
+(version 1)
+(rule "Hole clearance 0.20 mm for all holes except pairs inside J1"
+	(constraint hole_clearance (min 0.20mm))
+	(condition "!(A.memberOfFootprint('J1') && B.memberOfFootprint('J1'))"))
+(rule "NPTH hole clearance 0.25 mm except J1 locating pegs"
+	(constraint hole_clearance (min 0.25mm))
+	(condition "!(A.memberOfFootprint('J1') && B.memberOfFootprint('J1')) && ((A.Type == 'Pad' && !A.isPlated()) || (B.Type == 'Pad' && !B.isPlated()))"))
+```
 
 ## DRC severities set to ignore
 
@@ -40,10 +48,17 @@ DRC exclusions: 0
 
 ## Track widths actually used (segment count)
 
-0.2 mm x 279, 0.22 mm x 80, 0.25 mm x 22, 0.3 mm x 140
+0.2 mm x 279, 0.22 mm x 80, 0.25 mm x 22, 0.3 mm x 143
 
 ## Summary
 
-- Changed vs KiCad defaults: min_clearance=0.2 (KiCad default 0.0); min_copper_edge_clearance=0.3 (KiCad default 0.075); min_hole_clearance=0.2 (KiCad default 0.0); min_via_diameter=0.6 (KiCad default 0.4); min_via_annular_width=0.125 (KiCad default 0.05); min_silk_clearance=0.1 (KiCad default 0.0)
+- Changed vs KiCad defaults: min_clearance=0.2 (KiCad default 0.0); min_copper_edge_clearance=0.3 (KiCad default 0.075); min_hole_clearance=0.19 (KiCad default 0.0); min_via_diameter=0.6 (KiCad default 0.4); min_via_annular_width=0.125 (KiCad default 0.05); min_silk_clearance=0.1 (KiCad default 0.0)
 - Below JLCPCB/repo baseline: none
 - Note (CalmPacer Rev 2.0 generator only): `hardware/rev-2.0/build_pcb.py` sets 0.127 mm rules deliberately (comment: "JLCPCB 4-layer 0.127mm rules") for 0.4 mm-pitch QFN-56 fanout. JLCPCB can build 0.127 mm on 4-layer boards, but the repo baseline is 0.20 mm; no explicit approval from Martin is recorded.
+
+## Hole-clearance exception for GCT USB4105-GF-A J1 (26 Dec 2026)
+
+- `min_hole_clearance` lowered from 0.20 mm to **0.19 mm** because the GCT USB4105 library footprint itself has a 0.194 mm gap between its 0.65 mm NPTH locating pegs and its own GND pads. A custom rule cannot relax the board minimum.
+- `pcb-v2/naturklubben_meshcore_v2.kicad_dru` restores 0.20 mm hole clearance for all holes, and 0.25 mm for NPTH holes, except pairs that are both inside J1. Two pour-only rule areas (`J1_PEG_POUR_KEEPOUT_1/2`) keep the B.Cu GND pour >= 0.25 mm from the peg holes (measured 0.26 mm).
+- Approved scope: Martin approved swapping the banned HRO USB-C on MeshCore v2 to GCT USB4105-GF-A (C3020560) on 26 Dec 2026; this exception is required by that footprint. Same approach as CalmPacer Rev 2.0.
+- Below the 0.20 mm repo baseline: only the 0.194 mm gap inside the J1 footprint. All other holes keep >= 0.20 mm, and NPTH holes outside J1 keep >= 0.25 mm.
